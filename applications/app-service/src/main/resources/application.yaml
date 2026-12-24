@@ -1,5 +1,5 @@
 server:
-  port: 8080
+  port: 8082
 spring:
   application:
     name: "plazoleta"
@@ -7,18 +7,18 @@ spring:
     add-properties: false
   profiles:
     include: null
-  security:
-    oauth2:
-      resourceserver:
-        jwt:
-          issuer-uri: "https://idp.example.com/issuer"
-          client-id: "myclientid"
+  flyway:
+    url: jdbc:postgresql://localhost:5432/plazoleta
+    user: ${PLAZOLETA_DB_USER}
+    password: ${PLAZOLETA_DB_PASSWORD}
 springdoc:
   swagger-ui.path: "/v3/swagger-ui.html"
   api-docs.path: "/v3/api-docs"
   show-actuator: true
 jwt:
   json-exp-roles: "/roles"
+  secret: ${JWT_SECRET}
+  issuer: "plazoleta-usuarios"
 management:
   endpoints:
     web:
@@ -30,3 +30,11 @@ management:
         enabled: true
 cors:
   allowed-origins: "http://localhost:4200,http://localhost:8080"
+adapters:
+  r2dbc:
+    host: localhost
+    port: 5432
+    database: plazoleta
+    schema: public
+    username: ${PLAZOLETA_DB_USER}
+    password: ${PLAZOLETA_DB_PASSWORD}

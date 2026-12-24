@@ -13,7 +13,7 @@ public final class PlatoDtoMapper {
     public static Plato aDominio(CrearPlatoRequest solicitud) {
         return Plato.builder()
                 .nombre(solicitud.nombre())
-                .precio(new Precio(solicitud.precio()))
+                .precio(Precio.desde(solicitud.precio()))
                 .descripcion(solicitud.descripcion())
                 .urlImagen(solicitud.urlImagen())
                 .idCategoria(solicitud.idCategoria())

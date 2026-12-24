@@ -197,6 +197,12 @@ class PlatoControllerTest {
     }
 
     @Test
+    void respondeSolicitudIncorrectaSiElPrecioTieneDecimales() throws JOSEException {
+        verificarDatosInvalidos(SOLICITUD_VALIDA.replace("32000", "12.5"),
+                "El precio debe ser un número entero mayor a 0");
+    }
+
+    @Test
     void respondeSolicitudIncorrectaSiFaltaElPrecio() throws JOSEException {
         verificarDatosInvalidos(SOLICITUD_VALIDA.replace("32000", "null"), "El precio es obligatorio");
     }

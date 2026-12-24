@@ -24,6 +24,12 @@ public class RestauranteRepositoryAdapter implements RestauranteRepository {
     }
 
     @Override
+    public Mono<Restaurante> buscarPorId(Long id) {
+        return repository.findById(id)
+                .map(RestauranteEntityMapper::aDominio);
+    }
+
+    @Override
     public Mono<Boolean> existePorNit(Nit nit) {
         return repository.existeNit(nit.valor());
     }

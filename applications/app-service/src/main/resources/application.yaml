@@ -8,16 +8,16 @@ spring:
   profiles:
     include: null
   flyway:
-    url: jdbc:postgresql://localhost:5432/plazoleta
-    user: ${PLAZOLETA_DB_USER}
-    password: ${PLAZOLETA_DB_PASSWORD}
+    url: "jdbc:postgresql://localhost:5432/plazoleta"
+    user: "${PLAZOLETA_DB_USER}"
+    password: "${PLAZOLETA_DB_PASSWORD}"
 springdoc:
   swagger-ui.path: "/v3/swagger-ui.html"
   api-docs.path: "/v3/api-docs"
   show-actuator: true
 jwt:
   json-exp-roles: "/roles"
-  secret: ${JWT_SECRET}
+  secret: "${JWT_SECRET}"
   issuer: "plazoleta-usuarios"
 management:
   endpoints:
@@ -28,13 +28,32 @@ management:
     health:
       probes:
         enabled: true
+  health:
+    circuitbreakers:
+      enabled: true
 cors:
   allowed-origins: "http://localhost:4200,http://localhost:8080"
 adapters:
   r2dbc:
-    host: localhost
+    host: "localhost"
     port: 5432
-    database: plazoleta
-    schema: public
-    username: ${PLAZOLETA_DB_USER}
-    password: ${PLAZOLETA_DB_PASSWORD}
+    database: "plazoleta"
+    schema: "public"
+    username: "${PLAZOLETA_DB_USER}"
+    password: "${PLAZOLETA_DB_PASSWORD}"
+adapter:
+  restconsumer:
+    timeout: 5000
+    url: "http://localhost:8081"
+resilience4j:
+  circuitbreaker:
+    instances:
+      usuarios:
+        registerHealthIndicator: true
+        failureRateThreshold: 50
+        slowCallRateThreshold: 50
+        slowCallDurationThreshold: "2s"
+        permittedNumberOfCallsInHalfOpenState: 3
+        slidingWindowSize: 10
+        minimumNumberOfCalls: 10
+        waitDurationInOpenState: "10s"

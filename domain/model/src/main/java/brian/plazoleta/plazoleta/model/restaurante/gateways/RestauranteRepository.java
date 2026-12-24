@@ -8,5 +8,7 @@ public interface RestauranteRepository {
 
     Mono<Restaurante> guardar(Restaurante restaurante);
 
+    Mono<Restaurante> buscarPorId(Long id);
+
     Mono<Boolean> existePorNit(Nit nit);
 }

@@ -7,6 +7,9 @@ spring:
     add-properties: false
   profiles:
     include: null
+  jackson:
+    deserialization:
+      accept-float-as-int: false
   flyway:
     url: "jdbc:postgresql://localhost:5432/plazoleta"
     user: "${PLAZOLETA_DB_USER}"

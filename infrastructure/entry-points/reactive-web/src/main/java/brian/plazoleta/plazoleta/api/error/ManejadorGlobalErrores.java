@@ -1,8 +1,11 @@
 package brian.plazoleta.plazoleta.api.error;
 
 import brian.plazoleta.plazoleta.api.dto.ErrorResponse;
+import brian.plazoleta.plazoleta.model.exception.AccesoDenegadoException;
+import brian.plazoleta.plazoleta.model.exception.CategoriaNoValidaException;
 import brian.plazoleta.plazoleta.model.exception.DatosInvalidosException;
 import brian.plazoleta.plazoleta.model.exception.PropietarioNoValidoException;
+import brian.plazoleta.plazoleta.model.exception.RestauranteNoEncontradoException;
 import brian.plazoleta.plazoleta.model.exception.RestauranteYaExisteException;
 import brian.plazoleta.plazoleta.model.exception.ServicioNoDisponibleException;
 import org.springframework.http.HttpStatus;
@@ -24,6 +27,24 @@ public class ManejadorGlobalErrores {
     @ResponseStatus(HttpStatus.BAD_REQUEST)
     public ErrorResponse propietarioNoValido(PropietarioNoValidoException error) {
         return new ErrorResponse("PROPIETARIO_NO_VALIDO", error.getMessage());
+    }
+
+    @ExceptionHandler(CategoriaNoValidaException.class)
+    @ResponseStatus(HttpStatus.BAD_REQUEST)
+    public ErrorResponse categoriaNoValida(CategoriaNoValidaException error) {
+        return new ErrorResponse("CATEGORIA_NO_VALIDA", error.getMessage());
+    }
+
+    @ExceptionHandler(AccesoDenegadoException.class)
+    @ResponseStatus(HttpStatus.FORBIDDEN)
+    public ErrorResponse accesoDenegado(AccesoDenegadoException error) {
+        return new ErrorResponse("ACCESO_DENEGADO", error.getMessage());
+    }
+
+    @ExceptionHandler(RestauranteNoEncontradoException.class)
+    @ResponseStatus(HttpStatus.NOT_FOUND)
+    public ErrorResponse restauranteNoEncontrado(RestauranteNoEncontradoException error) {
+        return new ErrorResponse("RESTAURANTE_NO_ENCONTRADO", error.getMessage());
     }
 
     @ExceptionHandler(RestauranteYaExisteException.class)

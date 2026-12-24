@@ -87,6 +87,35 @@ class RestauranteRepositoryAdapterTest {
     }
 
     @Test
+    void buscaElRestaurantePorId() {
+        when(repository.findById(7L)).thenReturn(Mono.just(RestauranteEntity.builder()
+                .id(7L)
+                .nombre("La Fogata 24")
+                .nit("900123456")
+                .direccion("Calle 10 # 20-30")
+                .telefono("+573005698325")
+                .urlLogo("https://logos.com/fogata.png")
+                .idPropietario(2L)
+                .build()));
+
+        StepVerifier.create(adapter.buscarPorId(7L))
+                .assertNext(encontrado -> {
+                    assertEquals(7L, encontrado.getId());
+                    assertEquals(new Nit("900123456"), encontrado.getNit());
+                    assertEquals(2L, encontrado.getIdPropietario());
+                })
+                .verifyComplete();
+    }
+
+    @Test
+    void noDevuelveNadaSiElRestauranteNoExiste() {
+        when(repository.findById(99L)).thenReturn(Mono.empty());
+
+        StepVerifier.create(adapter.buscarPorId(99L))
+                .verifyComplete();
+    }
+
+    @Test
     void consultaSiExisteElNit() {
         when(repository.existeNit("900123456")).thenReturn(Mono.just(true));
 

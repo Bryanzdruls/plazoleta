@@ -17,4 +17,10 @@ public class PlatoRepositoryAdapter implements PlatoRepository {
         return repository.save(PlatoEntityMapper.aEntidad(plato))
                 .map(PlatoEntityMapper::aDominio);
     }
+
+    @Override
+    public Mono<Plato> buscarPorId(Long id) {
+        return repository.findById(id)
+                .map(PlatoEntityMapper::aDominio);
+    }
 }

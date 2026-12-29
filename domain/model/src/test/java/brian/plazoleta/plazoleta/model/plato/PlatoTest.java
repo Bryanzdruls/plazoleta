@@ -130,6 +130,56 @@ class PlatoTest {
                 "El id del restaurante debe ser un número positivo");
     }
 
+    @Test
+    void modificaPrecioYDescripcionSinTocarLoDemas() {
+        Plato original = completo().id(9L).build();
+
+        Plato modificado = original.modificar(new Precio(35000), "Ahora con aguacate");
+
+        assertEquals(new Precio(35000), modificado.getPrecio());
+        assertEquals("Ahora con aguacate", modificado.getDescripcion());
+        assertEquals(9L, modificado.getId());
+        assertEquals("Bandeja paisa", modificado.getNombre());
+        assertEquals("https://imagenes.com/bandeja.png", modificado.getUrlImagen());
+        assertEquals(3L, modificado.getIdCategoria());
+        assertEquals(7L, modificado.getIdRestaurante());
+        assertTrue(modificado.isActivo());
+        assertEquals(new Precio(32000), original.getPrecio());
+    }
+
+    @Test
+    void conservaLaDescripcionSiSoloCambiaElPrecio() {
+        Plato modificado = completo().build().modificar(new Precio(35000), null);
+
+        assertEquals(new Precio(35000), modificado.getPrecio());
+        assertEquals("Frijoles, arroz, carne molida y chicharrón", modificado.getDescripcion());
+    }
+
+    @Test
+    void conservaElPrecioSiSoloCambiaLaDescripcion() {
+        Plato modificado = completo().build().modificar(null, "Ahora con aguacate");
+
+        assertEquals(new Precio(32000), modificado.getPrecio());
+        assertEquals("Ahora con aguacate", modificado.getDescripcion());
+    }
+
+    @Test
+    void conservaElEstadoInactivoAlModificar() {
+        Plato modificado = completo().activo(false).build().modificar(new Precio(1), null);
+
+        assertFalse(modificado.isActivo());
+    }
+
+    @Test
+    void rechazaModificarConUnaDescripcionVacia() {
+        Plato plato = completo().build();
+
+        DatosInvalidosException error = assertThrows(DatosInvalidosException.class,
+                () -> plato.modificar(null, "   "));
+
+        assertEquals("La descripción es obligatoria", error.getMessage());
+    }
+
     private void verificarRechazo(Plato.PlatoBuilder incompleto, String mensajeEsperado) {
         DatosInvalidosException error = assertThrows(DatosInvalidosException.class, incompleto::build);
 

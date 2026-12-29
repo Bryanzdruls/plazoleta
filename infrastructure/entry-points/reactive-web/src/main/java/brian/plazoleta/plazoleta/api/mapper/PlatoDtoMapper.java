@@ -1,6 +1,7 @@
 package brian.plazoleta.plazoleta.api.mapper;
 
 import brian.plazoleta.plazoleta.api.dto.CrearPlatoRequest;
+import brian.plazoleta.plazoleta.api.dto.ModificarPlatoRequest;
 import brian.plazoleta.plazoleta.api.dto.PlatoResponse;
 import brian.plazoleta.plazoleta.model.plato.Plato;
 import brian.plazoleta.plazoleta.model.plato.Precio;
@@ -20,6 +21,10 @@ public final class PlatoDtoMapper {
                 .idRestaurante(solicitud.idRestaurante())
                 .activo(true)
                 .build();
+    }
+
+    public static Precio aPrecio(ModificarPlatoRequest solicitud) {
+        return solicitud.precio() == null ? null : Precio.desde(solicitud.precio());
     }
 
     public static PlatoResponse aRespuesta(Plato plato) {

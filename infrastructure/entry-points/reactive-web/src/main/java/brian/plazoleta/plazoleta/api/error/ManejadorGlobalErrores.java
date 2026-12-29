@@ -4,6 +4,7 @@ import brian.plazoleta.plazoleta.api.dto.ErrorResponse;
 import brian.plazoleta.plazoleta.model.exception.AccesoDenegadoException;
 import brian.plazoleta.plazoleta.model.exception.CategoriaNoValidaException;
 import brian.plazoleta.plazoleta.model.exception.DatosInvalidosException;
+import brian.plazoleta.plazoleta.model.exception.PlatoNoEncontradoException;
 import brian.plazoleta.plazoleta.model.exception.PropietarioNoValidoException;
 import brian.plazoleta.plazoleta.model.exception.RestauranteNoEncontradoException;
 import brian.plazoleta.plazoleta.model.exception.RestauranteYaExisteException;
@@ -45,6 +46,12 @@ public class ManejadorGlobalErrores {
     @ResponseStatus(HttpStatus.NOT_FOUND)
     public ErrorResponse restauranteNoEncontrado(RestauranteNoEncontradoException error) {
         return new ErrorResponse("RESTAURANTE_NO_ENCONTRADO", error.getMessage());
+    }
+
+    @ExceptionHandler(PlatoNoEncontradoException.class)
+    @ResponseStatus(HttpStatus.NOT_FOUND)
+    public ErrorResponse platoNoEncontrado(PlatoNoEncontradoException error) {
+        return new ErrorResponse("PLATO_NO_ENCONTRADO", error.getMessage());
     }
 
     @ExceptionHandler(RestauranteYaExisteException.class)

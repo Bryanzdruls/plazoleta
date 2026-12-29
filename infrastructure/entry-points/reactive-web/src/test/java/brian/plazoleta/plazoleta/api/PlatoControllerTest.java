@@ -7,7 +7,9 @@ import brian.plazoleta.plazoleta.model.exception.CategoriaNoValidaException;
 import brian.plazoleta.plazoleta.model.exception.RestauranteNoEncontradoException;
 import brian.plazoleta.plazoleta.model.plato.Plato;
 import brian.plazoleta.plazoleta.model.plato.Precio;
+import brian.plazoleta.plazoleta.model.exception.PlatoNoEncontradoException;
 import brian.plazoleta.plazoleta.usecase.crearplato.CrearPlatoUseCase;
+import brian.plazoleta.plazoleta.usecase.modificarplato.ModificarPlatoUseCase;
 import com.nimbusds.jose.JOSEException;
 import com.nimbusds.jose.JWSAlgorithm;
 import com.nimbusds.jose.JWSHeader;
@@ -68,6 +70,9 @@ class PlatoControllerTest {
 
     @MockitoBean
     private CrearPlatoUseCase crearPlatoUseCase;
+
+    @MockitoBean
+    private ModificarPlatoUseCase modificarPlatoUseCase;
 
     @Test
     void creaElPlatoConElIdDelPropietarioQueVieneEnElToken() throws JOSEException {
@@ -231,6 +236,169 @@ class PlatoControllerTest {
                 .jsonPath("$.codigo").isEqualTo("SOLICITUD_INVALIDA");
 
         verifyNoInteractions(crearPlatoUseCase);
+    }
+
+    @Test
+    void modificaElPlatoConElIdDeLaRutaYElPropietarioDelToken() throws JOSEException {
+        when(modificarPlatoUseCase.modificar(11L, new Precio(35000), "Ahora con aguacate", 2L))
+                .thenReturn(Mono.just(platoModificado()));
+
+        webTestClient.patch().uri(RUTA + "/11")
+                .header("Authorization", "Bearer " + token("PROPIETARIO", ID_PROPIETARIO))
+                .contentType(MediaType.APPLICATION_JSON)
+                .bodyValue("""
+                        {"precio": 35000, "descripcion": "Ahora con aguacate"}
+                        """)
+                .exchange()
+                .expectStatus().isOk()
+                .expectBody()
+                .jsonPath("$.id").isEqualTo(11)
+                .jsonPath("$.nombre").isEqualTo("Bandeja paisa")
+                .jsonPath("$.precio").isEqualTo(35000)
+                .jsonPath("$.descripcion").isEqualTo("Ahora con aguacate");
+    }
+
+    @Test
+    void modificaSoloElPrecio() throws JOSEException {
+        when(modificarPlatoUseCase.modificar(11L, new Precio(35000), null, 2L))
+                .thenReturn(Mono.just(platoModificado()));
+
+        webTestClient.patch().uri(RUTA + "/11")
+                .header("Authorization", "Bearer " + token("PROPIETARIO", ID_PROPIETARIO))
+                .contentType(MediaType.APPLICATION_JSON)
+                .bodyValue("""
+                        {"precio": 35000}
+                        """)
+                .exchange()
+                .expectStatus().isOk();
+    }
+
+    @Test
+    void modificaSoloLaDescripcion() throws JOSEException {
+        when(modificarPlatoUseCase.modificar(11L, null, "Ahora con aguacate", 2L))
+                .thenReturn(Mono.just(platoModificado()));
+
+        webTestClient.patch().uri(RUTA + "/11")
+                .header("Authorization", "Bearer " + token("PROPIETARIO", ID_PROPIETARIO))
+                .contentType(MediaType.APPLICATION_JSON)
+                .bodyValue("""
+                        {"descripcion": "Ahora con aguacate"}
+                        """)
+                .exchange()
+                .expectStatus().isOk();
+    }
+
+    @Test
+    void ignoraLosCamposQueNoSePuedenModificar() throws JOSEException {
+        when(modificarPlatoUseCase.modificar(11L, new Precio(35000), null, 2L))
+                .thenReturn(Mono.just(platoModificado()));
+
+        webTestClient.patch().uri(RUTA + "/11")
+                .header("Authorization", "Bearer " + token("PROPIETARIO", ID_PROPIETARIO))
+                .contentType(MediaType.APPLICATION_JSON)
+                .bodyValue("""
+                        {"precio": 35000, "nombre": "Otro nombre", "idRestaurante": 99, "activo": false}
+                        """)
+                .exchange()
+                .expectStatus().isOk()
+                .expectBody()
+                .jsonPath("$.nombre").isEqualTo("Bandeja paisa");
+    }
+
+    @Test
+    void laModificacionRespondeNoAutorizadoSinToken() {
+        webTestClient.patch().uri(RUTA + "/11")
+                .contentType(MediaType.APPLICATION_JSON)
+                .bodyValue("{\"precio\": 35000}")
+                .exchange()
+                .expectStatus().isUnauthorized();
+
+        verifyNoInteractions(modificarPlatoUseCase);
+    }
+
+    @Test
+    void laModificacionRespondeProhibidoSiElRolNoEsPropietario() throws JOSEException {
+        webTestClient.patch().uri(RUTA + "/11")
+                .header("Authorization", "Bearer " + token("EMPLEADO", "8"))
+                .contentType(MediaType.APPLICATION_JSON)
+                .bodyValue("{\"precio\": 35000}")
+                .exchange()
+                .expectStatus().isForbidden();
+
+        verifyNoInteractions(modificarPlatoUseCase);
+    }
+
+    @Test
+    void laModificacionRespondeProhibidoSiElPlatoEsDeOtroPropietario() throws JOSEException {
+        when(modificarPlatoUseCase.modificar(any(), any(), any(), eq(2L))).thenReturn(Mono.error(
+                new AccesoDenegadoException("Solo el propietario del restaurante puede modificar sus platos")));
+
+        webTestClient.patch().uri(RUTA + "/11")
+                .header("Authorization", "Bearer " + token("PROPIETARIO", ID_PROPIETARIO))
+                .contentType(MediaType.APPLICATION_JSON)
+                .bodyValue("{\"precio\": 35000}")
+                .exchange()
+                .expectStatus().isForbidden()
+                .expectBody()
+                .jsonPath("$.codigo").isEqualTo("ACCESO_DENEGADO");
+    }
+
+    @Test
+    void laModificacionRespondeNoEncontradoSiElPlatoNoExiste() throws JOSEException {
+        when(modificarPlatoUseCase.modificar(any(), any(), any(), eq(2L))).thenReturn(Mono.error(
+                new PlatoNoEncontradoException("No existe un plato con el id 11")));
+
+        webTestClient.patch().uri(RUTA + "/11")
+                .header("Authorization", "Bearer " + token("PROPIETARIO", ID_PROPIETARIO))
+                .contentType(MediaType.APPLICATION_JSON)
+                .bodyValue("{\"precio\": 35000}")
+                .exchange()
+                .expectStatus().isNotFound()
+                .expectBody()
+                .jsonPath("$.codigo").isEqualTo("PLATO_NO_ENCONTRADO")
+                .jsonPath("$.mensaje").isEqualTo("No existe un plato con el id 11");
+    }
+
+    @Test
+    void laModificacionRechazaUnPrecioConDecimales() throws JOSEException {
+        webTestClient.patch().uri(RUTA + "/11")
+                .header("Authorization", "Bearer " + token("PROPIETARIO", ID_PROPIETARIO))
+                .contentType(MediaType.APPLICATION_JSON)
+                .bodyValue("{\"precio\": 35000.5}")
+                .exchange()
+                .expectStatus().isBadRequest()
+                .expectBody()
+                .jsonPath("$.codigo").isEqualTo("DATOS_INVALIDOS")
+                .jsonPath("$.mensaje").isEqualTo("El precio debe ser un número entero mayor a 0");
+
+        verifyNoInteractions(modificarPlatoUseCase);
+    }
+
+    @Test
+    void laModificacionRechazaUnIdDeRutaQueNoEsNumerico() throws JOSEException {
+        webTestClient.patch().uri(RUTA + "/abc")
+                .header("Authorization", "Bearer " + token("PROPIETARIO", ID_PROPIETARIO))
+                .contentType(MediaType.APPLICATION_JSON)
+                .bodyValue("{\"precio\": 35000}")
+                .exchange()
+                .expectStatus().isBadRequest()
+                .expectBody()
+                .jsonPath("$.codigo").isEqualTo("SOLICITUD_INVALIDA");
+
+        verifyNoInteractions(modificarPlatoUseCase);
+    }
+
+    private Plato platoModificado() {
+        return Plato.builder()
+                .id(11L)
+                .nombre("Bandeja paisa")
+                .precio(new Precio(35000))
+                .descripcion("Ahora con aguacate")
+                .urlImagen("https://imagenes.com/bandeja.png")
+                .idCategoria(3L)
+                .idRestaurante(7L)
+                .activo(true)
+                .build();
     }
 
     private void verificarDatosInvalidos(String solicitud, String mensajeEsperado) throws JOSEException {

@@ -41,6 +41,13 @@ public class Plato {
         this.activo = activo;
     }
 
+    public Plato modificar(Precio nuevoPrecio, String nuevaDescripcion) {
+        return toBuilder()
+                .precio(nuevoPrecio != null ? nuevoPrecio : precio)
+                .descripcion(nuevaDescripcion != null ? nuevaDescripcion : descripcion)
+                .build();
+    }
+
     private static String exigirTexto(String valor, String mensajeVacio, int largoMaximo, String mensajeLargo) {
         if (valor == null || valor.isBlank()) {
             throw new DatosInvalidosException(mensajeVacio);

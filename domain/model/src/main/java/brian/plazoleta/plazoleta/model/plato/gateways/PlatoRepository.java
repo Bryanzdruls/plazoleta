@@ -6,4 +6,6 @@ import reactor.core.publisher.Mono;
 public interface PlatoRepository {
 
     Mono<Plato> guardar(Plato plato);
+
+    Mono<Plato> buscarPorId(Long id);
 }
